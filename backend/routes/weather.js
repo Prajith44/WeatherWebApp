@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const axios = require('axios');
 
 const OPENWEATHER_BASE = 'https://api.openweathermap.org/data/2.5/weather';
 
@@ -9,52 +10,37 @@ const OPENWEATHER_BASE = 'https://api.openweathermap.org/data/2.5/weather';
  * API key is read from process.env.WEATHER_API_KEY (never exposed to frontend).
  */
 router.get('/', async (req, res) => {
-  const city = req.query.city?.trim();
-
-  if (!city) {
-    return res.status(400).json({
-      success: false,
-      error: 'Missing required query parameter: city',
-    });
-  }
-
-  const apiKey = process.env.WEATHER_API_KEY;
-  if (!apiKey) {
-    return res.status(503).json({
-      success: false,
-      error: 'Please configure your OpenWeather API key in the .env file',
-    });
-  }
-
-  const url = new URL(OPENWEATHER_BASE);
-  url.searchParams.set('q', city);
-  url.searchParams.set('appid', apiKey);
-  url.searchParams.set('units', 'metric');
-
   try {
-    const response = await fetch(url.toString());
+    const city = req.query.city?.trim();
+    console.log('Weather request for city:', city);
 
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      if (response.status === 404 || body?.cod === '404') {
-        return res.status(404).json({
-          success: false,
-          error: `City not found: "${city}"`,
-        });
-      }
-      if (response.status === 401) {
-        return res.status(502).json({
-          success: false,
-          error: 'Invalid API key. Please check your OpenWeather API key in .env',
-        });
-      }
-      return res.status(response.status).json({
+    if (!city) {
+      return res.status(400).json({
         success: false,
-        error: body?.message || `Weather service error (${response.status})`,
+        error: 'Missing required query parameter: city',
       });
     }
 
-    const data = await response.json();
+    const apiKey = process.env.WEATHER_API_KEY;
+    console.log('API Key loaded:', apiKey ? 'Yes' : 'No');
+    
+    if (!apiKey) {
+      return res.status(503).json({
+        success: false,
+        error: 'Please configure your OpenWeather API key in the .env file',
+      });
+    }
+
+    const url = new URL(OPENWEATHER_BASE);
+    url.searchParams.set('q', city);
+    url.searchParams.set('appid', apiKey);
+    url.searchParams.set('units', 'metric');
+
+    console.log('Fetching from:', url.toString());
+    const response = await axios.get(url.toString(), { timeout: 5000 });
+
+    const data = response.data;
+    console.log('API Response received for:', data.name);
     res.json({
       success: true,
       data: {
@@ -70,6 +56,29 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error('Weather API error:', err.message);
+    
+    if (err.response) {
+      const status = err.response.status;
+      const data = err.response.data;
+      
+      if (status === 404 || data?.cod === '404') {
+        return res.status(404).json({
+          success: false,
+          error: `City not found: "${req.query.city}"`,
+        });
+      }
+      if (status === 401) {
+        return res.status(502).json({
+          success: false,
+          error: 'Invalid API key. Please check your OpenWeather API key in .env',
+        });
+      }
+      return res.status(status).json({
+        success: false,
+        error: data?.message || `Weather service error (${status})`,
+      });
+    }
+    
     res.status(500).json({
       success: false,
       error: 'Unable to fetch weather. Please try again later.',

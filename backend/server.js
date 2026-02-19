@@ -4,6 +4,16 @@ const cors = require('cors');
 const path = require('path');
 const weatherRouter = require('./routes/weather');
 
+// Handle uncaught exceptions
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught Exception:', err.message);
+  console.error(err.stack);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -25,7 +35,7 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, message: 'Weather API is running' });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`\n🌤️  Weather API running at http://localhost:${PORT}`);
   console.log(`   Frontend: http://localhost:${PORT}\n`);
 });

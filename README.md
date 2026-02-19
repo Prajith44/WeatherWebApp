@@ -106,6 +106,33 @@ The same server serves both the API and the frontend. You can search for a city 
 
 ---
 
+## Deploy on Vercel (live URL)
+
+The project is set up for [Vercel](https://vercel.com). To get a **working live URL**:
+
+1. **Import on Vercel**
+   - Go to [vercel.com](https://vercel.com) and sign in (e.g. with GitHub).
+   - Click **Add New…** → **Project**.
+   - Import your repo: **Prajith44/WeatherWebApp** (or connect GitHub if needed).
+
+2. **Add environment variable**
+   - In the project setup, open **Environment Variables**.
+   - Add:
+     - **Name:** `WEATHER_API_KEY`
+     - **Value:** your OpenWeather API key (same as in `backend/.env`).
+
+3. **Deploy**
+   - Click **Deploy**. Vercel will build and deploy.
+
+4. **Your working URL**
+   - After deploy, Vercel shows a URL like:  
+     **`https://weather-web-app-xxxx.vercel.app`**  
+   - Use that URL to open the app; search works from there.
+
+The `/api/weather` endpoint runs as a serverless function on Vercel; the API key is only used on the server.
+
+---
+
 ## Troubleshooting
 
 | Issue | What to do |
